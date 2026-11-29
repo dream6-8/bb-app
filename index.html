@@ -1,0 +1,844 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>个人投资计算工具箱</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="投资计算工具箱">
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 28px 16px 40px;
+  background: #ffffff;
+  color: #172033;
+  font-family: Arial, "Microsoft YaHei", sans-serif;
+}
+
+.container {
+  max-width: 900px;
+  margin: auto;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.tab {
+  padding: 12px 8px;
+  border: 1px solid #e5e9f0;
+  border-radius: 9px;
+  background: white;
+  color: #475467;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.tab.active {
+  background: #b6a27a;
+  border-color: #b6a27a;
+  color: white;
+}
+
+.panel {
+  display: none;
+  background: white;
+  border: 1px solid #e5e9f0;
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.panel.active {
+  display: block;
+}
+
+/* 输入区域：每个输入项独占一行 */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+/* 描述在左，输入框在右，所有输入框纵向对齐 */
+.field {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+label {
+  display: block;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+input, select {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 9px;
+  background: white;
+  font-size: 16px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: #b6a27a;
+  box-shadow: 0 0 0 3px #b6a27a25;
+}
+
+/* 隐藏数字输入框上下箭头 */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.action {
+  min-width: 110px;
+  height: 44px;
+  border: 0;
+  border-radius: 9px;
+  padding: 0 20px;
+  font-size: 15px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.calculate {
+  color: white;
+  background: #b6a27a;
+}
+
+.reset {
+  color: #344054;
+  background: #eef1f5;
+}
+
+.results {
+  display: none;
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid #e5e9f0;
+  border-radius: 11px;
+  background: #ffffff;
+}
+
+.results.show {
+  display: block;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.result-label {
+  color: #667085;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.result-value {
+  font-size: 21px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  display: none;
+  margin-top: 16px;
+  color: #b42318;
+  font-size: 14px;
+}
+
+.error.show {
+  display: block;
+}
+
+@media (max-width: 620px) {
+  body {
+    padding: 20px 12px;
+  }
+
+  .tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .panel {
+    padding: 18px 14px;
+  }
+
+  .field {
+    grid-template-columns: 125px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  label {
+    font-size: 13px;
+  }
+
+  .result-value {
+    font-size: 18px;
+  }
+
+  .action {
+    flex: 1;
+  }
+
+  /* iPhone：定投模式文字和下拉箭头统一显示为黑色 */
+  select {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    accent-color: #000000;
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px 16px;
+    padding-right: 36px;
+  }
+
+  /* 手机端固定视口：禁止整页滚动、回弹 */
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    position: fixed;
+    inset: 0;
+    touch-action: manipulation;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="tabs">
+  <button class="tab active" data-target="dca">定投收益</button>
+  <button class="tab" data-target="irr">定投 IRR</button>
+  <button class="tab" data-target="growth">涨幅计算</button>
+  <button class="tab" data-target="annual">年化计算</button>
+</div>
+
+<!-- 定投收益 -->
+<section class="panel active" id="dca">
+  <div class="form-grid">
+
+    <div class="field">
+      <label>初始本金</label>
+      <input id="dcaPrincipal" type="number" inputmode="decimal" step="any">
+    </div>
+
+    <div class="field">
+      <label>预期年化收益率（%）</label>
+      <input id="dcaRate" type="number" inputmode="decimal" step="any">
+    </div>
+
+    <div class="field">
+      <label>定投年数</label>
+      <input id="dcaYears" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label>定投天数</label>
+      <input id="dcaDays" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label>每次定投金额</label>
+      <input id="dcaAmount" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label>定投模式</label>
+      <select id="dcaMode">
+        <option value="1" selected>年定投</option>
+        <option value="12">月定投</option>
+        <option value="52">周定投</option>
+        <option value="365">日定投</option>
+      </select>
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="action calculate" onclick="calculateDca()">计算</button>
+    <button class="action reset" onclick="resetPanel('dca')">重置</button>
+  </div>
+
+  <div class="error" id="dcaError"></div>
+
+  <div class="results" id="dcaResults">
+    <div class="result-grid" id="dcaResultGrid"></div>
+  </div>
+</section>
+
+<!-- 定投 IRR -->
+<section class="panel" id="irr">
+  <div class="form-grid">
+
+    <div class="field">
+      <label>初始本金</label>
+      <input id="irrPrincipal" type="number" inputmode="decimal" step="any">
+    </div>
+
+    <div class="field">
+      <label>定投年数</label>
+      <input id="irrYears" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label>定投天数</label>
+      <input id="irrDays" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label>每次定投金额</label>
+      <input id="irrAmount" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label>定投模式</label>
+      <select id="irrMode">
+        <option value="1" selected>年定投</option>
+        <option value="12">月定投</option>
+        <option value="52">周定投</option>
+        <option value="365">日定投</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>最终资产</label>
+      <input id="irrFinal" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="action calculate" onclick="calculateIrr()">计算</button>
+    <button class="action reset" onclick="resetPanel('irr')">重置</button>
+  </div>
+
+  <div class="error" id="irrError"></div>
+
+  <div class="results" id="irrResults">
+    <div class="result-grid" id="irrResultGrid"></div>
+  </div>
+</section>
+
+<!-- 涨幅计算 -->
+<section class="panel" id="growth">
+  <div class="form-grid">
+
+    <div class="field">
+      <label>初始价格</label>
+      <input id="growthStart" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label>最终价格</label>
+      <input id="growthEnd" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label>间隔年数</label>
+      <input id="growthYears" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label>间隔天数</label>
+      <input id="growthDays" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="action calculate" onclick="calculateGrowth()">计算</button>
+    <button class="action reset" onclick="resetPanel('growth')">重置</button>
+  </div>
+
+  <div class="error" id="growthError"></div>
+
+  <div class="results" id="growthResults">
+    <div class="result-grid" id="growthResultGrid"></div>
+  </div>
+</section>
+
+<!-- 年化收益率 -->
+<section class="panel" id="annual">
+  <div class="form-grid">
+
+    <div class="field">
+      <label>总收益率（%）</label>
+      <input id="annualReturn" type="number" inputmode="decimal" step="any">
+    </div>
+
+    <div class="field">
+      <label>投资年数</label>
+      <input id="annualYears" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label>投资天数</label>
+      <input id="annualDays" type="number" inputmode="decimal" min="0" step="any">
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="action calculate" onclick="calculateAnnual()">计算</button>
+    <button class="action reset" onclick="resetPanel('annual')">重置</button>
+  </div>
+
+  <div class="error" id="annualError"></div>
+
+  <div class="results" id="annualResults">
+    <div class="result-grid" id="annualResultGrid"></div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// 模块切换
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+
+    tab.classList.add('active');
+    $(tab.dataset.target).classList.add('active');
+  });
+});
+
+// 读取输入
+function readNumber(id, name, options = {}) {
+  const raw = $(id).value.trim();
+
+  if (raw === '') {
+    if (options.blankZero) return 0;
+    if (options.optional) return null;
+    throw new Error(name + '不能为空');
+  }
+
+  const value = Number(raw);
+
+  if (!Number.isFinite(value))
+    throw new Error(name + '必须是有效数字');
+
+  if (options.min !== undefined && value < options.min)
+    throw new Error(name + '不能小于 ' + options.min);
+
+  if (options.max !== undefined && value > options.max)
+    throw new Error(name + '不能大于 ' + options.max);
+
+  return value;
+}
+
+// 期限：年数×365 + 天数
+function getDuration(yearId, dayId) {
+  const years = readNumber(yearId, '年数', {
+    blankZero: true,
+    min: 0
+  });
+
+  const days = readNumber(dayId, '天数', {
+    blankZero: true,
+    min: 0
+  });
+
+  const D = years * 365 + days;
+
+  if (!(D > 0))
+    throw new Error('投资期限不能为 0');
+
+  return D;
+}
+
+// 定投日期：t < D
+function getContributionTimes(D, m) {
+  const times = [];
+
+  for (let j = 0; 365 * j < D; j++) {
+    for (let k = 1; k <= m; k++) {
+      const t = 365 * j + Math.floor((k - 1) * 365 / m);
+
+      if (t < D) times.push(t);
+    }
+  }
+
+  return times;
+}
+
+function money(value) {
+  return value.toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+// 所有收益率保留两位小数
+function percent(value) {
+  if (!Number.isFinite(value)) return '无法计算';
+  return (value * 100).toFixed(2) + '%';
+}
+
+function showResults(prefix, items) {
+  $(prefix + 'Error').classList.remove('show');
+  $(prefix + 'Error').textContent = '';
+
+  $(prefix + 'ResultGrid').innerHTML = items.map(([label, value]) =>
+    `<div class="result-item">
+      <div class="result-label">${label}</div>
+      <div class="result-value">${value}</div>
+    </div>`
+  ).join('');
+
+  $(prefix + 'Results').classList.add('show');
+}
+
+function showError(prefix, error) {
+  $(prefix + 'Results').classList.remove('show');
+  $(prefix + 'Error').textContent = error.message || String(error);
+  $(prefix + 'Error').classList.add('show');
+}
+
+function resetPanel(prefix) {
+  const panel = $(prefix);
+
+  panel.querySelectorAll('input').forEach(input => {
+    input.value = '';
+  });
+
+  panel.querySelectorAll('select').forEach(select => {
+    select.selectedIndex = 0;
+  });
+
+  $(prefix + 'Results').classList.remove('show');
+  $(prefix + 'Error').classList.remove('show');
+  $(prefix + 'Error').textContent = '';
+}
+
+// 一、定投收益
+function calculateDca() {
+  try {
+    const principal = readNumber('dcaPrincipal', '初始本金', {
+      blankZero: true,
+      min: 0
+    });
+
+    const ratePct = readNumber('dcaRate', '预期年化收益率');
+
+    if (ratePct < -100)
+      throw new Error('预期年化收益率不能低于 -100%');
+
+    const D = getDuration('dcaYears', 'dcaDays');
+
+    const amount = readNumber('dcaAmount', '每次定投金额', {
+      blankZero: true,
+      min: 0
+    });
+
+    if (principal === 0 && amount === 0)
+      throw new Error('初始本金和每次定投金额不能同时为 0');
+
+    const m = Number($('dcaMode').value);
+    const times = getContributionTimes(D, m);
+    const n = times.length;
+    const r = ratePct / 100;
+
+    let finalAsset;
+
+    if (r === -1) {
+      finalAsset = 0;
+    } else {
+      const q = Math.pow(1 + r, 1 / 365);
+
+      finalAsset = principal * Math.pow(q, D);
+
+      for (const t of times) {
+        finalAsset += amount * Math.pow(q, D - t);
+      }
+    }
+
+    const totalInvested = principal + n * amount;
+    const totalProfit = finalAsset - totalInvested;
+
+    showResults('dca', [
+      ['累计定投次数', n.toLocaleString('zh-CN') + ' 次'],
+      ['总投入', money(totalInvested)],
+      ['总收益', money(totalProfit)],
+      ['最终资产', money(finalAsset)]
+    ]);
+
+  } catch (e) {
+    showError('dca', e);
+  }
+}
+
+// XNPV：以实际现金流时间计算
+function xnpv(rate, cashflows) {
+  if (rate <= -1) return NaN;
+
+  let sum = 0;
+
+  for (const cf of cashflows) {
+    sum += cf.amount / Math.pow(1 + rate, cf.time / 365);
+  }
+
+  return sum;
+}
+
+// XIRR：扫描并二分求根
+function findXirr(cashflows) {
+  const low = -20;
+  const high = 12;
+  const steps = 6000;
+  const roots = [];
+
+  let prevY = low;
+  let prevR = Math.expm1(prevY);
+  let prevV = xnpv(prevR, cashflows);
+
+  for (let i = 1; i <= steps; i++) {
+    const y = low + (high - low) * i / steps;
+    const r = Math.expm1(y);
+    const v = xnpv(r, cashflows);
+
+    if (Number.isFinite(prevV) && Number.isFinite(v)) {
+      if (prevV === 0) {
+        roots.push(prevR);
+      } else if (v === 0 || Math.sign(prevV) !== Math.sign(v)) {
+        let a = prevY;
+        let b = y;
+        let fa = prevV;
+
+        for (let j = 0; j < 100; j++) {
+          const mid = (a + b) / 2;
+          const mr = Math.expm1(mid);
+          const fm = xnpv(mr, cashflows);
+
+          if (!Number.isFinite(fm)) break;
+
+          if (Math.abs(fm) < 1e-10 || Math.abs(b - a) < 1e-12) {
+            a = b = mid;
+            break;
+          }
+
+          if (Math.sign(fa) !== Math.sign(fm)) {
+            b = mid;
+          } else {
+            a = mid;
+            fa = fm;
+          }
+        }
+
+        const root = Math.expm1((a + b) / 2);
+
+        if (!roots.some(x =>
+          Math.abs(x - root) < 1e-7 * Math.max(1, Math.abs(root))
+        )) {
+          roots.push(root);
+        }
+      }
+    }
+
+    prevY = y;
+    prevR = r;
+    prevV = v;
+  }
+
+  if (roots.length === 0)
+    throw new Error('无法求得有效 IRR，请检查现金流和最终资产');
+
+  if (roots.length > 1)
+    throw new Error('该组现金流可能存在多个 IRR，无法唯一确定结果');
+
+  return roots[0];
+}
+
+// 二、定投 IRR
+function calculateIrr() {
+  try {
+    const principal = readNumber('irrPrincipal', '初始本金', {
+      blankZero: true,
+      min: 0
+    });
+
+    const D = getDuration('irrYears', 'irrDays');
+
+    const amount = readNumber('irrAmount', '每次定投金额', {
+      blankZero: true,
+      min: 0
+    });
+
+    if (principal === 0 && amount === 0)
+      throw new Error('初始本金和每次定投金额不能同时为 0');
+
+    const finalAsset = readNumber('irrFinal', '最终资产', {
+      min: 0
+    });
+
+    if (!(finalAsset > 0))
+      throw new Error('最终资产必须大于 0，才能计算 IRR');
+
+    const m = Number($('irrMode').value);
+    const times = getContributionTimes(D, m);
+    const n = times.length;
+    const totalInvested = principal + n * amount;
+
+    // 同一天的本金与首笔定投合并为一笔现金流
+    const flowsByTime = new Map();
+
+    function addFlow(t, value) {
+      flowsByTime.set(t, (flowsByTime.get(t) || 0) + value);
+    }
+
+    if (principal > 0) addFlow(0, -principal);
+
+    for (const t of times) {
+      if (amount > 0) addFlow(t, -amount);
+    }
+
+    addFlow(D, finalAsset);
+
+    const cashflows = Array.from(
+      flowsByTime,
+      ([time, value]) => ({
+        time,
+        amount: value
+      })
+    )
+    .filter(x => x.amount !== 0)
+    .sort((a, b) => a.time - b.time);
+
+    const irr = findXirr(cashflows);
+    const totalProfit = finalAsset - totalInvested;
+
+    showResults('irr', [
+      ['定投次数', n.toLocaleString('zh-CN') + ' 次'],
+      ['总投入', money(totalInvested)],
+      ['总收益', money(totalProfit)],
+      ['IRR', percent(irr)]
+    ]);
+
+  } catch (e) {
+    showError('irr', e);
+  }
+}
+
+// 三、涨幅计算
+function calculateGrowth() {
+  try {
+    const start = readNumber('growthStart', '初始价格', {
+      min: Number.MIN_VALUE
+    });
+
+    const end = readNumber('growthEnd', '最终价格', {
+      min: 0
+    });
+
+    // 年数和天数都为空时，期限按 0 处理
+    const years = readNumber('growthYears', '间隔年数', {
+      blankZero: true,
+      min: 0
+    });
+
+    const days = readNumber('growthDays', '间隔天数', {
+      blankZero: true,
+      min: 0
+    });
+
+    const D = years * 365 + days;
+
+    const totalReturn = end / start - 1;
+
+    // 没有输入期限时，只计算涨跌幅，年化显示 0
+    let annualized = 0;
+
+    if (D > 0) {
+      annualized = totalReturn === -1
+        ? -1
+        : Math.pow(1 + totalReturn, 365 / D) - 1;
+    }
+
+    showResults('growth', [
+      ['总涨跌幅', percent(totalReturn)],
+      ['平均年化收益率', percent(annualized)]
+    ]);
+
+  } catch (e) {
+    showError('growth', e);
+  }
+}
+
+// 四、年化计算
+function calculateAnnual() {
+  try {
+    const totalReturnPct = readNumber('annualReturn', '总收益率');
+
+    if (totalReturnPct < -100)
+      throw new Error('总收益率不能低于 -100%');
+
+    const D = getDuration('annualYears', 'annualDays');
+    const totalReturn = totalReturnPct / 100;
+
+    const annualized = totalReturn === -1
+      ? -1
+      : Math.pow(1 + totalReturn, 365 / D) - 1;
+
+    showResults('annual', [
+      ['平均年化收益率', percent(annualized)]
+    ]);
+
+  } catch (e) {
+    showError('annual', e);
+  }
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .catch(error => console.error('Service Worker 注册失败:', error));
+  });
+}
+</script>
+</body>
+</html>

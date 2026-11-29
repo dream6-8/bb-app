@@ -1,0 +1,13 @@
+
+{
+  "id": "./",
+  "name": "个人投资计算工具箱",
+  "short_name": "投资计算",
+  "description": "包含定投收益、定投 IRR、涨幅计算和年化收益率计算的工具箱。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff"
+}
